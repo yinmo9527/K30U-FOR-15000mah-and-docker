@@ -80,6 +80,15 @@
 /* ============================================================ */
 #define NETLINK_FGD 26
 
+/*
+ * Reported battery capacity override: 15000 mAh.
+ * The power_supply class reports CHARGE_FULL / CHARGE_FULL_DESIGN in uAh,
+ * so 15000 mAh is 15000000 uAh. CHARGE_COUNTER is the remaining charge in
+ * uAh and is scaled to the same capacity.
+ */
+#define BATTERY_REPORTED_CAPACITY_MAH 15000
+#define BATTERY_REPORTED_CAPACITY_UA (BATTERY_REPORTED_CAPACITY_MAH * 1000)
+
 
 /************ adc_cali *******************/
 #define ADC_CALI_DEVNAME "MT_pmic_adc_cali"
@@ -436,14 +445,10 @@ static int battery_get_property(struct power_supply *psy,
 		val->intval = battery_get_bat_avg_current() * 100;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL:
-		val->intval =
-			fg_table_cust_data.fg_profile[gm.battery_id].q_max
-			* 1000;
+		val->intval = BATTERY_REPORTED_CAPACITY_UA;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_COUNTER:
-		val->intval = gm.ui_soc *
-			fg_table_cust_data.fg_profile[gm.battery_id].q_max
-			* 1000 / 100;
+		val->intval = gm.ui_soc * BATTERY_REPORTED_CAPACITY_UA / 100;
 		break;
 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
 		val->intval = data->BAT_batt_vol * 1000;
@@ -481,25 +486,7 @@ static int battery_get_property(struct power_supply *psy,
 		ret = 0;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
-		if (check_cap_level(data->BAT_CAPACITY) ==
-			POWER_SUPPLY_CAPACITY_LEVEL_UNKNOWN)
-			val->intval = 0;
-		else {
-			int q_max_mah = 0;
-			int q_max_uah = 0;
-
-			q_max_mah =
-				fg_table_cust_data.fg_profile[
-				gm.battery_id].q_max / 10;
-
-			q_max_uah = q_max_mah * 1000;
-			if (q_max_uah <= 100000) {
-				bm_debug("%s q_max_mah:%d q_max_uah:%d\n",
-					__func__, q_max_mah, q_max_uah);
-				q_max_uah = 100001;
-			}
-			val->intval = q_max_uah;
-		}
+		val->intval = BATTERY_REPORTED_CAPACITY_UA;
 		break;
 
 

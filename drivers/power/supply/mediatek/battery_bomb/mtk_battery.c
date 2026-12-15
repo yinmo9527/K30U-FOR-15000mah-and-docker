@@ -79,6 +79,15 @@
 /* ============================================================ */
 #define NETLINK_FGD 26
 
+/*
+ * Reported battery capacity override: 15000 mAh.
+ * The power_supply class reports CHARGE_FULL / CHARGE_FULL_DESIGN in uAh,
+ * so 15000 mAh is 15000000 uAh. CHARGE_COUNTER is the remaining charge in
+ * uAh and is scaled to the same capacity.
+ */
+#define BATTERY_REPORTED_CAPACITY_MAH 15000
+#define BATTERY_REPORTED_CAPACITY_UA (BATTERY_REPORTED_CAPACITY_MAH * 1000)
+
 
 /************ adc_cali *******************/
 #define ADC_CALI_DEVNAME "MT_pmic_adc_cali"
@@ -424,10 +433,10 @@ static int bms_get_property(struct power_supply *psy,
 		val->intval = fastcharge_mode_enabled;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL:
-		val->intval = gm.algo_qmax * gm.aging_factor / 100;
+		val->intval = BATTERY_REPORTED_CAPACITY_UA;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
-		val->intval = 4520000;
+		val->intval = BATTERY_REPORTED_CAPACITY_UA;
 		break;
 	case POWER_SUPPLY_PROP_RESISTANCE:
 		val->intval = 140000;
@@ -599,10 +608,10 @@ static int bms_get_property_maxim(struct power_supply *psy,
 		val->intval = fastcharge_mode_enabled;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL:
-		val->intval = gm.algo_qmax * gm.aging_factor / 100;
+		val->intval = BATTERY_REPORTED_CAPACITY_UA;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
-		val->intval = 4520000;
+		val->intval = BATTERY_REPORTED_CAPACITY_UA;
 		break;
 	case POWER_SUPPLY_PROP_RESISTANCE:
 		val->intval = 140000;
@@ -849,15 +858,13 @@ static int battery_get_property(struct power_supply *psy,
 		val->intval = battery_get_bat_avg_current() * 100;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL:
-		val->intval = gm.algo_qmax * gm.aging_factor / 100;
+		val->intval = BATTERY_REPORTED_CAPACITY_UA;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
-		val->intval = 4520000;
+		val->intval = BATTERY_REPORTED_CAPACITY_UA;
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_COUNTER:
-		val->intval = gm.ui_soc *
-			fg_table_cust_data.fg_profile[gm.battery_id].q_max
-			* 1000 / 100;
+		val->intval = gm.ui_soc * BATTERY_REPORTED_CAPACITY_UA / 100;
 		break;
 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
 		val->intval = data->BAT_batt_vol * 1000;

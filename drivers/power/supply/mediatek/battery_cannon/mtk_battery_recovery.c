@@ -1465,8 +1465,8 @@ void fg_construct_battery_profile_by_vboot(int _vboot, int table_index)
 				_vboot, profile_p[j].voltage, qmax_t_0ma);
 		}
 
-		if (qmax_t_0ma > 50000) {
-			bm_err("[FG_ERR][%s]index %d idx:%d _vboot:%d %d qmax_t_0ma:[%d => 50000]\n",
+		if (qmax_t_0ma > 500000) {
+			bm_err("[FG_ERR][%s]index %d idx:%d _vboot:%d %d qmax_t_0ma:[%d => 500000]\n",
 				__func__,
 				table_index, j,
 				_vboot, profile_p[j].voltage, qmax_t_0ma);
@@ -1499,8 +1499,8 @@ void fg_construct_battery_profile_by_vboot(int _vboot, int table_index)
 				qmax_t_0ma_tb1);
 		}
 
-		if (qmax_t_0ma_tb1 > 50000) {
-			bm_err("[FG_ERR][%s]index %d idx:%d _vboot:%d %d qmax_t_0ma_tb1:[%d => 50000]\n",
+		if (qmax_t_0ma_tb1 > 500000) {
+			bm_err("[FG_ERR][%s]index %d idx:%d _vboot:%d %d qmax_t_0ma_tb1:[%d => 500000]\n",
 				__func__,
 				table_index, j,
 				_vboot, profile_p[j].voltage,

@@ -463,6 +463,54 @@ void fgauge_get_profile_id(void)
 }
 #endif
 
+/*
+ * Runtime fallback for the 15000 mAh battery calibration.
+ *
+ * The calibration tables in arch/arm64/boot/dts/... are scaled to 15000 mAh,
+ * but when the device still boots an older dtbo image the kernel receives the
+ * original ~5000 mAh profile table.  Scale the capacity axis in place when the
+ * loaded profile still carries the original (unscaled) capacity.  Profiles
+ * that are already scaled are left untouched, so DTS/DTBO remains the primary
+ * calibration source and this conversion is idempotent.
+ */
+#define FG_CAPACITY_TARGET_MAH		15000
+#define FG_CAPACITY_SCALED_MIN_MAH_X10	80000	/* 8000.0 mAh */
+static void fg_scale_profile_capacity_for_target(void)
+{
+	int i, j, size;
+	const int num = 3, den = 1;	/* 15000 / 5000 */
+	unsigned int max_mah = 0;
+	struct FUELGAUGE_PROFILE_STRUCT *p;
+
+	for (i = 0; i < fg_table_cust_data.active_table_number; i++) {
+		size = fg_table_cust_data.fg_profile[i].size;
+		if (size <= 0 || size > 100)
+			size = 100;
+		p = fg_table_cust_data.fg_profile[i].fg_profile;
+		for (j = 0; j < size; j++) {
+			if (p[j].mah > max_mah)
+				max_mah = p[j].mah;
+		}
+	}
+
+	if (max_mah == 0 || max_mah >= FG_CAPACITY_SCALED_MIN_MAH_X10)
+		return;
+
+	for (i = 0; i < fg_table_cust_data.active_table_number; i++) {
+		size = fg_table_cust_data.fg_profile[i].size;
+		if (size <= 0 || size > 100)
+			size = 100;
+		p = fg_table_cust_data.fg_profile[i].fg_profile;
+		for (j = 0; j < size; j++)
+			p[j].mah = (p[j].mah * num + den / 2) / den;
+	}
+
+	bm_err("[%s] scaled profile capacity (max %u -> %u, x %d/%d) for %d mAh\n",
+		__func__, max_mah,
+		(unsigned int)((max_mah * num + den / 2) / den),
+		num, den, FG_CAPACITY_TARGET_MAH);
+}
+
 void fg_custom_init_from_header(void)
 {
 	int i, j;
@@ -832,6 +880,7 @@ void fg_custom_init_from_header(void)
 		gm.rbat.rbat_pull_up_r = RBAT_PULL_UP_R;
 	}
 
+	fg_scale_profile_capacity_for_target();
 }
 
 
@@ -1433,7 +1482,9 @@ void fg_custom_init_from_dts(struct platform_device *dev)
 		fg_custom_parse_table(np, node_name,
 			fg_table_cust_data.fg_profile[i].fg_profile, column);
 	}
-		}
+
+	fg_scale_profile_capacity_for_target();
+}
 
 #endif	/* end of CONFIG_OF */
 
